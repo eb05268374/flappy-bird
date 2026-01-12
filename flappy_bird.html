@@ -8,7 +8,7 @@
 	<body>
 		<h1 id="header">Press any key to start</h1>
 		
-		<canvas id="myCanvas" width="1000" height="200" style="border:1px solid #000000;">
+		<canvas id="myCanvas" width="1000" height="210" style="border:1px solid #000000;">
 			</canvas>
 		<p id="scoreLabel">Score: 0</p>
 		
@@ -19,6 +19,7 @@
 		let pillar_gap = 80
 		let pillar_width = 10
 		let pillar_amount = 16;
+		let pillar_pixel_size = 2;
 		let min_distance = 100;
 		let max_distance = 300;
 		
@@ -32,6 +33,8 @@
 		let ded = false
 
 		let score = 0
+
+	// ---------------------
 
 		function initialise()
 		{
@@ -49,7 +52,75 @@
 			
 			window.addEventListener('keydown',this.checkDown,false);
 		}
-		initialise();
+		
+		initialise(); // automatically initialise the game on page load
+		
+	// --------------------- --------------------- ---------------------
+		
+		function drawPillar(ctx, x, y){
+	
+	// outlines
+		ctx.fillStyle = "black"; // draw the outlines in black
+		// top outline
+		ctx.fillRect(x, 0, pillar_width, 200-y-pillar_gap); // draw the main outline
+		
+		// bottom outline
+		ctx.fillRect(x, 200-y, pillar_width, y); // draw the main outline
+		
+		// main pipe part
+			for (var i = 0; i < ((pillar_width / pillar_pixel_size)-1); i++) // used because i gave the pipes a gradient to look like the og game
+			{
+				// set bar colour
+				colour = [100 - i * (100/pillar_width), 255 - i * (200/pillar_width), 100 - i * (100/pillar_width)];
+				converted_colour = `rgb(${colour[0]}, ${colour[1]}, ${colour[2]})`;
+				ctx.fillStyle = converted_colour;
+			
+				// bottom half
+				ctx.fillRect(x+1 + i*pillar_pixel_size, 201-y, pillar_pixel_size, y-1); // draw a square as the pillar
+
+				// top half
+				ctx.fillRect(x+1 + i*pillar_pixel_size, 0, pillar_pixel_size, 200-y-pillar_gap-1); // draw a square as the pillar
+			}
+		// fancy pipe end bit // i was really lazy here and just added a line near the top :P
+			ctx.fillStyle = "black"; // draw the outlines in black
+			// bottom half
+			ctx.fillRect(x, 200-y+5, pillar_width, 1); // draw a strip of colour of the pillar
+
+			// top half
+			ctx.fillRect(x, 200-y-pillar_gap-5, pillar_width, 1); // draw a strip of colour of the pillar
+		}
+		
+	// ---------------------
+		
+		function drawGround(ctx){
+			for (var i = 0; i < 10; i++) // gradient grass into dirt
+				{
+					// set row colour
+					colour = [50 + i * 10, 255 - i * 40, 50 - i * 5];
+					converted_colour = `rgb(${colour[0]}, ${colour[1]}, ${colour[2]})`;
+					ctx.fillStyle = converted_colour;
+				
+					// draw row
+					ctx.fillRect(0, 201+i, 1000, 1);
+				}
+		}
+		
+	// ---------------------
+		
+		function drawSky(ctx){
+			for (var i = 0; i < 201; i++) // gradient grass into dirt
+				{
+					// set row colour
+					colour = [230 - i * 1.5, 230 - i * 0.5, 255 - i *0.2];
+					converted_colour = `rgb(${colour[0]}, ${colour[1]}, ${colour[2]})`;
+					ctx.fillStyle = converted_colour;
+				
+					// draw row
+					ctx.fillRect(0, i, 1000, 1);
+				}
+		}
+		
+	// ---------------------
 		
 		function render(){
 			const canvas = document.getElementById("myCanvas");
@@ -58,22 +129,22 @@
 			ctx.fillStyle = "white"; 
 			ctx.fillRect(0, 0, 1000, 200); // (300,100) is the canvas size, (0,0) is the top left corner
 			
+			// draw background
+			drawGround(ctx);
+			drawSky(ctx);
+			
 			// draw pillar
-			ctx.fillStyle = "black"; // draw them in black
 			for (var i = 0; i < pillar.length; i++)
 			{
-				// bottom half
-				ctx.fillRect(pillar[i], 200-pillar_height[i], pillar_width, pillar_height[i]); // draw a square as the pillar
-
-				// top half
-				ctx.fillRect(pillar[i], 0, pillar_width, 200-pillar_height[i]-pillar_gap); // draw a square as the pillar
+				drawPillar(ctx, pillar[i], pillar_height[i]);
 			}
-			
 			
 			// draw the player
 			ctx.fillStyle = "red"; // draw them in red
 			ctx.fillRect(10, 190-player_height, 10, 10); // player is a 10x10 red square
 		}
+		
+	// --------------------- --------------------- ---------------------
 		
 		function jump() // increases the player's verticle velocity
 		{
@@ -83,6 +154,8 @@
 			}
 		}
 		
+	// ---------------------
+		
 		function dive() // decreases the player's verticle velocity
 		{
 			if (running)
@@ -90,6 +163,9 @@
 			vertical_speed -= max_vertical_speed;
 			}
 		}
+		
+	// ---------------------
+		
 		function dash() // increases the player's horizontal velocity
 		{
 			if (running && player_speed === 2)
@@ -99,9 +175,11 @@
 			}
 		}
 		
+	// --------------------- --------------------- ---------------------
+	
 		function checkDown(e) { // function runs when a key is pressed
-			// If the game isn't running, start it (on pressing any key)
-			if(!running){running = true; tick();};
+			// If the game isn't running, start it (on pressing any key) (and change the header text)
+			if(!running){running = true; var header = document.getElementById("header"); header.textContent=`Have fun!`; tick();};
 			var code = e.keyCode;
 			switch (code) { // switch case to find the key pressed
 				//jumping
@@ -120,6 +198,8 @@
 			}
 		}
 		
+	// ---------------------
+		
 		function endGame()
 		{
 			running = false;
@@ -128,6 +208,8 @@
 			header.textContent=`Press any key to reset.`;
 			console.log("ded");
 		}
+		
+	// ---------------------
 		
 		function pillar_collide(i)
 		{
@@ -157,6 +239,8 @@
 				}
 			}
 		}
+
+	// ---------------------
 
 		function move_stuff()
 		{
@@ -196,8 +280,10 @@
 				{
 					endGame();
 				}
-				if (player_speed > 2){player_speed = player_speed * 0.9;} else if (player_speed < 2){ player_speed = 2;} // air resistance for dash
+				if (player_speed > 2){player_speed = player_speed * 0.92;} else if (player_speed < 2){ player_speed = 2;} // air resistance for dash
 		}
+		
+	// ---------------------
 		
 		function tick()
 		{
@@ -211,7 +297,7 @@
 				setTimeout(tick, 20);
 			}
 		}
-		
+	// ---------------------
 		</script>
 	</body>
 </html>
